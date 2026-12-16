@@ -5,7 +5,7 @@ const app = express();
 
 app.use(express.json());
 
-// ---------- Configuration ----------
+// configures needed
 const PORT = process.env.PORT || 3000;
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
 const PAGE_ACCESS_TOKEN = process.env.PAGE_ACCESS_TOKEN;
@@ -18,7 +18,7 @@ if (!VERIFY_TOKEN) {
   process.exit(1);
 }
 
-// ---------- FAQ Content ----------
+//contents for the chatbot
 const faqs = {
   FAQ_MENU: {
     question: "Menu",
@@ -128,7 +128,7 @@ const faqs = {
   }
 };
 
-// ---------- Per-user State ----------
+//state of the user
 const userState = new Map();
 
 const STATE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -157,7 +157,7 @@ function clearState(userId) {
   userState.delete(userId);
 }
 
-// ---------- Duplicate Event Protection ----------
+// checks duplicates
 const seenMessageIds = new Set();
 
 function isDuplicate(messageId) {
@@ -177,7 +177,7 @@ function isDuplicate(messageId) {
   return false;
 }
 
-// ---------- Messenger Send API ----------
+//messenger sends api
 async function sendMessage(recipientId, message) {
   if (!PAGE_ACCESS_TOKEN) {
     throw new Error("Missing PAGE_ACCESS_TOKEN in .env");
@@ -218,7 +218,7 @@ async function sendMessage(recipientId, message) {
   return result;
 }
 
-// ---------- Message Builders ----------
+//these builds the mess 
 async function showFAQs(recipientId) {
   const quickReplies = Object.entries(faqs).map(
     ([payload, faq]) => ({
@@ -298,7 +298,7 @@ async function handleFAQ(recipientId, payload) {
     return;
   }
 
-  // Order Online - clickable website button
+  // for website
   if (payload === "FAQ_ORDER") {
     clearState(recipientId);
 
@@ -323,7 +323,7 @@ async function handleFAQ(recipientId, payload) {
     return;
   }
 
-  // Normal FAQ handling
+  // normal faqs
   const faq = faqs[payload];
 
   if (!faq) {
@@ -346,7 +346,7 @@ async function handleFAQ(recipientId, payload) {
   }
 }
 
-// ---------- Text Matching ----------
+// text matching
 const GREETING_RE =
   /^(hi|hello|hey|hii+|helloo+)(\s+elsewhere cafe)?[!.? ]*$/i;
 
@@ -380,7 +380,7 @@ function findFaqPayload(text) {
   return null;
 }
 
-// ---------- Handle Incoming Text ----------
+// incoming text
 async function handleText(senderId, rawText) {
   const text = rawText.trim().toLowerCase();
 
@@ -406,7 +406,7 @@ async function handleText(senderId, rawText) {
 
   const stage = getStage(senderId);
 
-  // Staff is expected to follow up manually.
+
   if (stage === "with_staff") {
     return;
   }
@@ -423,7 +423,7 @@ async function handleText(senderId, rawText) {
     });
   }
 
-  // Match FAQ by topic or keyword.
+
   const payload = findFaqPayload(text);
 
   if (payload) {
@@ -451,7 +451,7 @@ async function handleText(senderId, rawText) {
   });
 }
 
-// ---------- Webhook Verification ----------
+// Webhook Verification
 app.get("/webhook", (req, res) => {
   const mode = req.query["hub.mode"];
   const token = req.query["hub.verify_token"];
@@ -471,7 +471,7 @@ app.get("/webhook", (req, res) => {
   return res.sendStatus(403);
 });
 
-// ---------- Incoming Messenger Events ----------
+
 app.post("/webhook", (req, res) => {
 
   // Respond immediately so Meta does not retry.
@@ -566,7 +566,7 @@ app.post("/webhook", (req, res) => {
   }
 });
 
-// ---------- Get Started Button Setup ----------
+// this is the get started button
 async function configureGetStartedButton() {
   if (!PAGE_ACCESS_TOKEN) {
     console.error(
@@ -613,14 +613,14 @@ async function configureGetStartedButton() {
   }
 }
 
-// ---------- Basic Route ----------
+//checks the chatbot if running
 app.get("/", (req, res) => {
   res
     .status(200)
     .send("Elsewhere Cafe Messenger chatbot is running!");
 });
 
-// ---------- Start Server ----------
+// starting the server
 app.listen(PORT, () => {
   console.log(
     `Elsewhere Cafe chatbot server running on port ${PORT}`
